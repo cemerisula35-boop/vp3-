@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Весела лічилка в межах 10</title>
+  <style>
+    :root {
+      --bg-top: #e0f4ff;
+      --bg-bottom: #fff6e5;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --accent-blue: #38bdf8;
+      --accent-blue-dark: #0284c7;
+      --accent-amber: #fbbf24;
+      --accent-amber-dark: #d97706;
+      --accent-green: #34d399;
+      --accent-green-dark: #059669;
+      --accent-pink: #fb7185;
+      --accent-pink-dark: #e11d48;
+      --accent-purple: #a78bfa;
+      --accent-purple-dark: #7c3aed;
+      --shadow-soft: 0 14px 35px rgba(15, 23, 42, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Segoe UI', 'Nunito', 'Trebuchet MS', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(160deg, var(--bg-top) 0%, #f0fdf4 50%, var(--bg-bottom) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    /* Декоративні хмарки на фоні */
+    .bg-decor {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .bubble {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.35;
+      filter: blur(2px);
+    }
+
+    .bubble-1 {
+      width: 220px;
+      height: 220px;
+      background: #bae6fd;
+      top: -60px;
+      left: -60px;
+    }
+
+    .bubble-2 {
+      width: 260px;
+      height: 260px;
+      background: #fde68a;
+      bottom: -80px;
+      right: -70px;
+    }
+
+    .bubble-3 {
+      width: 150px;
+      height: 150px;
+      background: #fbcfe8;
+      top: 18%;
+      right: 6%;
+    }
+
+    .game-wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 680px;
+      background: var(--card-bg);
+      border-radius: 32px;
+      padding: 24px 22px 28px;
+      box-shadow: var(--shadow-soft);
+      border: 4px solid #ffffff;
+    }
+
+    /* Верхня панель */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #fde047, #fb923c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      box-shadow: 0 4px 0 #ea580c;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      font-size: clamp(1.15rem, 3vw, 1.5rem);
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.2;
+    }
+
+    .controls-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .score-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #fef08a, #fde047);
+      color: #78350f;
+      font-weight: 800;
+      font-size: 1.15rem;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 2px solid #facc15;
+      box-shadow: 0 4px 0 #eab308;
+      transition: transform 0.2s ease;
+    }
+
+    .score-pill.bump {
+      transform: scale(1.12);
+    }
+
+    .plus-one {
+      position: absolute;
+      top: -12px;
+      right: 10px;
+      font-size: 1rem;
+      font-weight: 900;
+      color: #059669;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .plus-one.show {
+      animation: floatUp 0.9s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(0.9); }
+      100% { opacity: 0; transform: translateY(-28px) scale(1.25); }
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      font-size: 1.3rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 0 #cbd5e1;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.2s ease;
+    }
+
+    .icon-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #cbd5e1;
+    }
+
+    .icon-btn.muted {
+      background: #fee2e2;
+      border-color: #fecaca;
+      box-shadow: 0 4px 0 #fca5a5;
+    }
+
+    /* Перемикач режиму */
+    .mode-bar {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .mode-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: #e0f2fe;
+      border-color: #38bdf8;
+      color: #0369a1;
+    }
+
+    /* Сцена завдання */
+    .task-stage {
+      position: relative;
+      background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+      border: 3px dashed #cbd5e1;
+      border-radius: 26px;
+      padding: 22px 16px;
+      margin-bottom: 22px;
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      overflow: hidden;
+    }
+
+    .visual-equation {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .item-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      max-width: 230px;
+      background: #ffffff;
+      padding: 12px 14px;
+      border-radius: 20px;
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06);
+      border: 2px solid #e2e8f0;
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .emoji-item {
+      font-size: clamp(1.8rem, 5vw, 2.4rem);
+      line-height: 1.1;
+      display: inline-block;
+      transition: transform 0.2s ease;
+    }
+
+    .emoji-item:hover {
+      transform: scale(1.18) rotate(-6deg);
+    }
+
+    .operator-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: #fef3c7;
+      color: #d97706;
+      border: 3px solid #fcd34d;
+      font-size: 1.8rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .question-box {
+      width: 62px;
+      height: 62px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #ddd6fe, #c4b5fd);
+      border: 3px solid #8b5cf6;
+      color: #4c1d95;
+      font-size: 2.1rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 5px 0 #7c3aed;
+      transition: all 0.25s ease;
+    }
+
+    .question-box.solved {
+      background: linear-gradient(135deg, #a7f3d0, #34d399);
+      border-color: #059669;
+      color: #064e3b;
+      box-shadow: 0 5px 0 #059669;
+      transform: scale(1.1);
+    }
+
+    .numeric-hint {
+      font-size: clamp(1.3rem, 3.8vw, 1.7rem);
+      font-weight: 800;
+      color: #334155;
+      background: #ffffff;
+      padding: 6px 20px;
+      border-radius: 999px;
+      border: 2px solid #e2e8f0;
+      letter-spacing: 1px;
+    }
+
+    /* Повідомлення зворотного зв'язку */
+    .feedback-area {
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+
+    .feedback-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: clamp(1.1rem, 3.2vw, 1.35rem);
+      font-weight: 800;
+      opacity: 0;
+      transform: scale(0.85);
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      text-align: center;
+    }
+
+    .feedback-pill.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .feedback-pill.success {
+      background: #dcfce7;
+      color: #166534;
+      border: 3px solid #4ade80;
+      box-shadow: 0 8px 20px rgba(34, 197, 94, 0.22);
+    }
+
+    .feedback-pill.retry {
+      background: #ffedd5;
+      color: #9a3412;
+      border: 3px solid #fb923c;
+    }
+
+    /* 3 великі кольорові кнопки */
+    .answers-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .answer-btn {
+      height: 92px;
+      border-radius: 24px;
+      border: none;
+      font-size: clamp(2rem, 6vw, 2.7rem);
+      font-weight: 900;
+      color: #ffffff;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.2s ease, filter 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      outline: none;
+    }
+
+    .answer-btn:focus-visible {
+      outline: 4px solid #0f172a;
+      outline-offset: 3px;
+    }
+
+    .answer-btn.color-0 {
+      background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 100%);
+      box-shadow: 0 8px 0 #0284c7;
+    }
+
+    .answer-btn.color-1 {
+      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+      box-shadow: 0 8px 0 #d97706;
+    }
+
+    .answer-btn.color-2 {
+      background: linear-gradient(180deg, #f472b6 0%, #ec4899 100%);
+      box-shadow: 0 8px 0 #db2777;
+    }
+
+    .answer-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.04);
+    }
+
+    .answer-btn:active:not(:disabled) {
+      transform: translateY(5px);
+      box-shadow: 0 3px 0 rgba(15, 23, 42, 0.28);
+    }
+
+    .answer-btn.wrong {
+      animation: shake 0.42s ease;
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: translateY(4px);
+    }
+
+    .answer-btn.correct {
+      background: linear-gradient(180deg, #4ade80 0%, #10b981 100%) !important;
+      box-shadow: 0 8px 0 #059669 !important;
+      animation: bounceCelebrate 0.55s ease;
+    }
+
+    .answer-btn:disabled {
+      cursor: default;
+    }
+
+    /* Конфетті / зірочки похвали */
+    .confetti-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      font-size: 1.5rem;
+      animation: confettiFly 1.15s ease-out forwards;
+    }
+
+    @keyframes confettiFly {
+      0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(0.6) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--tx), var(--ty)) scale(1.25) rotate(var(--rot));
+      }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.8); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    @keyframes bounceCelebrate {
+      0%, 100% { transform: scale(1); }
+      40% { transform: scale(1.1); }
+      70% { transform: scale(0.96); }
+    }
+
+    @media (max-width: 480px) {
+      .game-wrapper {
+        padding: 18px 14px 22px;
+        border-radius: 24px;
+      }
+
+      .answer-btn {
+        height: 78px;
+        border-radius: 20px;
+      }
+
+      .answers-grid {
+        gap: 10px;
+      }
+
+      .item-group {
+        max-width: 145px;
+        padding: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-decor" aria-hidden="true">
+    <div class="bubble bubble-1"></div>
+    <div class="bubble bubble-2"></div>
+    <div class="bubble bubble-3"></div>
+  </div>
+
+  <main class="game-wrapper">
+    <header class="top-bar">
+      <div class="title-group">
+        <div class="logo-badge" aria-hidden="true">🧮</div>
+        <h1>Весела лічилка</h1>
+      </div>
+
+      <div class="controls-right">
+        <div class="score-pill" id="scorePill" aria-live="polite">
+          <span aria-hidden="true">⭐</span>
+          <span>Бали: <span id="scoreValue">0</span></span>
+          <span class="plus-one" id="plusOne">+1</span>
+        </div>
+        <button
+          type="button"
+          class="icon-btn"
+          id="soundToggleBtn"
+          aria-label="Увімкнути або вимкнути звук"
+          title="Звук"
+        >🔊</button>
+      </div>
+    </header>
+
+    <nav class="mode-bar" aria-label="Режим гри">
+      <button type="button" class="mode-btn active" data-mode="add">➕ Додавання</button>
+      <button type="button" class="mode-btn" data-mode="sub">➖ Віднімання</button>
+      <button type="button" class="mode-btn" data-mode="mix">🎲 Все разом</button>
+    </nav>
+
+    <section class="task-stage" id="taskStage" aria-label="Математичне завдання">
+      <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+
+      <div class="visual-equation" id="visualEquation"></div>
+      <div class="numeric-hint" id="numericHint"></div>
+    </section>
+
+    <div class="feedback-area" aria-live="polite">
+      <div class="feedback-pill" id="feedbackPill"></div>
+    </div>
+
+    <section class="answers-grid" id="answersGrid" aria-label="Варіанти відповідей"></section>
+  </main>
+
+  <script>
+    (function () {
+      const ITEMS = [
+        { emoji: '🍎', name: 'яблука' },
+        { emoji: '🍌', name: 'банани' },
+        { emoji: '🍓', name: 'полунички' },
+        { emoji: '🍊', name: 'апельсини' },
+        { emoji: '🧸', name: 'ведмедики' },
+        { emoji: '🚗', name: 'машинки' },
+        { emoji: '🎈', name: 'кульки' },
+        { emoji: '🧁', name: 'кекси' },
+        { emoji: '🦋', name: 'метелики' },
+        { emoji: '⭐', name: 'зірочки' }
+      ];
+
+      const PRAISE_MESSAGES = [
+        'Молодець! 🌟',
+        'Чудово! Молодець! 🎉',
+        'Супер! Так тримати! 🌟',
+        'Браво! Молодець! 🏆'
+      ];
+
+      const RETRY_MESSAGES = [
+        'Спробуй ще раз! 😊',
+        'Майже! Спробуй ще раз! 💪',
+        'Порахуй уважніше та спробуй ще раз! 🐣'
+      ];
+
+      const state = {
+        score: 0,
+        mode: 'add',
+        muted: false,
+        locked: false,
+        currentTask: null,
+        audioCtx: null,
+        nextTimer: null
+      };
+
+      const scoreValueEl = document.getElementById('scoreValue');
+      const scorePillEl = document.getElementById('scorePill');
+      const plusOneEl = document.getElementById('plusOne');
+      const soundToggleBtn = document.getElementById('soundToggleBtn');
+      const visualEquationEl = document.getElementById('visualEquation');
+      const numericHintEl = document.getElementById('numericHint');
+      const feedbackPillEl = document.getElementById('feedbackPill');
+      const answersGridEl = document.getElementById('answersGrid');
+      const confettiLayerEl = document.getElementById('confettiLayer');
+      const modeButtons = document.querySelectorAll('.mode-btn');
+
+      // Завантаження збереженого рахунку (безпечно для пісочниці)
+      try {
+        const savedScore = localStorage.getItem('vesela_lichylka_score');
+        if (savedScore !== null && !Number.isNaN(Number(savedScore))) {
+          state.score = Math.max(0, parseInt(savedScore, 10));
+          scoreValueEl.textContent = String(state.score);
+        }
+      } catch (e) {
+        // Ігноруємо, якщо localStorage недоступний
+      }
+
+      function ensureAudioContext() {
+        if (state.muted) return null;
+        if (!state.audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            state.audioCtx = new AudioCtx();
+          }
+        }
+        if (state.audioCtx && state.audioCtx.state === 'suspended') {
+          state.audioCtx.resume().catch(() => {});
+        }
+        return state.audioCtx;
+      }
+
+      function playSuccessSound() {
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+
+        // Веселий висхідний мажорний акорд (C5 -> E5 -> G5 -> C6)
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        const now = ctx.currentTime;
+
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+
+          gain.gain.setValueAtTime(0.001, now + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.28);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.3);
+        });
+      }
+
+      function playRetrySound() {
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+
+        // М'який дружній звук підказки
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(240, now + 0.22);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.16, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.26);
+      }
+
+      function randomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function generateTask() {
+        let op = '+';
+        if (state.mode === 'sub') {
+          op = '-';
+        } else if (state.mode === 'mix') {
+          op = Math.random() < 0.5 ? '+' : '-';
+        }
+
+        let a, b, answer;
+        if (op === '+') {
+          a = randomInt(1, 8);
+          b = randomInt(1, 10 - a);
+          answer = a + b;
+        } else {
+          a = randomInt(2, 10);
+          b = randomInt(1, a - 1);
+          answer = a - b;
+        }
+
+        const item = ITEMS[randomInt(0, ITEMS.length - 1)];
+
+        // Генеруємо 2 унікальні неправильні варіанти в межах 1..10
+        const optionsSet = new Set([answer]);
+        let guard = 0;
+        while (optionsSet.size < 3 && guard < 50) {
+          guard++;
+          const offset = randomInt(-3, 3);
+          const candidate = answer + offset;
+          if (candidate >= 1 && candidate <= 10 && candidate !== answer) {
+            optionsSet.add(candidate);
+          }
+        }
+        while (optionsSet.size < 3) {
+          optionsSet.add(randomInt(1, 10));
+        }
+
+        const options = shuffle(Array.from(optionsSet));
+        return { a, b, op, answer, item, options };
+      }
+
+      function createEmojiGroup(count, emoji) {
+        const group = document.createElement('div');
+        group.className = 'item-group';
+        for (let i = 0; i < count; i++) {
+          const span = document.createElement('span');
+          span.className = 'emoji-item';
+          span.textContent = emoji;
+          group.appendChild(span);
+        }
+        return group;
+      }
+
+      function spawnConfetti() {
+        confettiLayerEl.innerHTML = '';
+        const symbols = ['🌟', '✨', '🎉', '⭐', '💛', '🎈'];
+        for (let i = 0; i < 18; i++) {
+          const piece = document.createElement('span');
+          piece.className = 'confetti-piece';
+          piece.textContent = symbols[i % symbols.length];
+          piece.style.left = randomInt(15, 85) + '%';
+          piece.style.top = randomInt(25, 65) + '%';
+          piece.style.setProperty('--tx', randomInt(-140, 140) + 'px');
+          piece.style.setProperty('--ty', randomInt(-130, 80) + 'px');
+          piece.style.setProperty('--rot', randomInt(-180, 180) + 'deg');
+          confettiLayerEl.appendChild(piece);
+        }
+      }
+
+      function showFeedback(text, type) {
+        feedbackPillEl.textContent = text;
+        feedbackPillEl.className = 'feedback-pill visible ' + type;
+      }
+
+      function clearFeedback() {
+        feedbackPillEl.textContent = '';
+        feedbackPillEl.className = 'feedback-pill';
+      }
+
+      function renderTask() {
+        if (state.nextTimer) {
+          clearTimeout(state.nextTimer);
+          state.nextTimer = null;
+        }
+        state.locked = false;
+        state.currentTask = generateTask();
+        const { a, b, op, item, options } = state.currentTask;
+
+        clearFeedback();
+        confettiLayerEl.innerHTML = '';
+        visualEquationEl.innerHTML = '';
+
+        visualEquationEl.appendChild(createEmojiGroup(a, item.emoji));
+
+        const opBadge = document.createElement('div');
+        opBadge.className = 'operator-badge';
+        opBadge.textContent = op;
+        visualEquationEl.appendChild(opBadge);
+
+        visualEquationEl.appendChild(createEmojiGroup(b, item.emoji));
+
+        const eqBadge = document.createElement('div');
+        eqBadge.className = 'operator-badge';
+        eqBadge.textContent = '=';
+        visualEquationEl.appendChild(eqBadge);
+
+        const qBox = document.createElement('div');
+        qBox.className = 'question-box';
+        qBox.id = 'questionBox';
+        qBox.textContent = '?';
+        visualEquationEl.appendChild(qBox);
+
+        numericHintEl.textContent = `${a} ${item.emoji} ${op} ${b} ${item.emoji} = ?`;
+
+        answersGridEl.innerHTML = '';
+        options.forEach((opt, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `answer-btn color-${idx % 3}`;
+          btn.textContent = String(opt);
+          btn.setAttribute('aria-label', `Відповідь ${opt}`);
+          btn.addEventListener('click', () => handleAnswer(opt, btn));
+          answersGridEl.appendChild(btn);
+        });
+      }
+
+      function handleAnswer(selected, btnEl) {
+        if (state.locked) return;
+        const { a, b, op, answer, item } = state.currentTask;
+
+        if (selected === answer) {
+          state.locked = true;
+          btnEl.classList.add('correct');
+
+          // Блокуємо всі кнопки до наступного завдання
+          const allBtns = answersGridEl.querySelectorAll('.answer-btn');
+          allBtns.forEach((b) => {
+            b.disabled = true;
+          });
+
+          const qBox = document.getElementById('questionBox');
+          if (qBox) {
+            qBox.textContent = String(answer);
+            qBox.classList.add('solved');
+          }
+          numericHintEl.textContent = `${a} ${item.emoji} ${op} ${b} ${item.emoji} = ${answer}`;
+
+          state.score += 1;
+          scoreValueEl.textContent = String(state.score);
+          try {
+            localStorage.setItem('vesela_lichylka_score', String(state.score));
+          } catch (e) {}
+
+          scorePillEl.classList.add('bump');
+          plusOneEl.classList.remove('show');
+          void plusOneEl.offsetWidth;
+          plusOneEl.classList.add('show');
+          setTimeout(() => scorePillEl.classList.remove('bump'), 250);
+
+          const praise = PRAISE_MESSAGES[randomInt(0, PRAISE_MESSAGES.length - 1)];
+          showFeedback(praise, 'success');
+          spawnConfetti();
+          playSuccessSound();
+
+          state.nextTimer = setTimeout(() => {
+            renderTask();
+          }, 1500);
+        } else {
+          btnEl.classList.add('wrong');
+          btnEl.disabled = true;
+          const retryMsg = RETRY_MESSAGES[randomInt(0, RETRY_MESSAGES.length - 1)];
+          showFeedback(retryMsg, 'retry');
+          playRetrySound();
+        }
+      }
+
+      soundToggleBtn.addEventListener('click', () => {
+        state.muted = !state.muted;
+        soundToggleBtn.textContent = state.muted ? '🔇' : '🔊';
+        soundToggleBtn.classList.toggle('muted', state.muted);
+        if (!state.muted) {
+          ensureAudioContext();
+        }
+      });
+
+      modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const newMode = btn.dataset.mode;
+          if (!newMode || newMode === state.mode) return;
+          state.mode = newMode;
+          modeButtons.forEach((b) => b.classList.toggle('active', b === btn));
+          renderTask();
+        });
+      });
+
+      // Запуск гри
+      renderTask();
+    })();
+  </script>
+</body>
+</html>
